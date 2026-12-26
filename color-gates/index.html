@@ -1,0 +1,1324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Color Gates</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f1ec;
+        --card: #ffffff;
+        --ink: #111;
+        --muted: #6b6760;
+        --red: #e0322f;
+        --green: #23a042;
+        --blue: #2a6ee8;
+        --on-color: #fff;
+        --star: #e5a800;
+        --soft: #f7f6f2;
+        --chip-bg: #ddd;
+        --chip-ink: #555;
+        --here: rgba(0, 0, 0, 0.035);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111318;
+          --card: #1b1e25;
+          --ink: #e9e6df;
+          --muted: #a19d94;
+          --red: #ff6661;
+          --green: #41c765;
+          --blue: #6a9dff;
+          --on-color: #111;
+          --star: #f2bd2c;
+          --soft: #262a33;
+          --chip-bg: #3a3f4a;
+          --chip-ink: #c9c5bc;
+          --here: rgba(255, 255, 255, 0.07);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(26px, 5vw, 38px);
+        letter-spacing: -0.02em;
+      }
+      h1 .r {
+        color: var(--red);
+      }
+      h1 .g {
+        color: var(--green);
+      }
+      .sub {
+        color: var(--muted);
+        margin: 4px 0 16px;
+      }
+      button {
+        font: inherit;
+        border: 2px solid var(--ink);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 10px;
+        padding: 7px 14px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover:not(:disabled) {
+        background: var(--ink);
+        color: var(--card);
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 18px;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 0 10px 30px rgba(0, 0, 0, 0.06);
+        padding: 18px;
+      }
+
+      /* ---------- level select ---------- */
+      #levels {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+      }
+      .lvl {
+        text-align: left;
+        padding: 12px 14px;
+        border-radius: 14px;
+        display: grid;
+        gap: 4px;
+        min-height: 96px;
+      }
+      .lvl .num {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .lvl:hover:not(:disabled) .num {
+        color: inherit;
+        opacity: 0.75;
+      }
+      .lvl .name {
+        font-size: 17px;
+      }
+      .lvl .stars {
+        font-size: 15px;
+        letter-spacing: 2px;
+        color: var(--star);
+      }
+      .lvl .dots {
+        display: flex;
+        gap: 4px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .group-title {
+        margin: 22px 0 10px;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+
+      /* ---------- play ---------- */
+      #play[hidden],
+      #menu[hidden] {
+        display: none;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .bar .left,
+      .bar .right {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      #lvlTitle {
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .rule {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--soft);
+        margin-bottom: 12px;
+        font-size: 15px;
+      }
+      .hud {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        font-size: 15px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-weight: 700;
+        color: var(--on-color);
+        font-size: 14px;
+      }
+      .chip.none {
+        background: var(--chip-bg);
+        color: var(--chip-ink);
+      }
+      #msg {
+        min-height: 1.4em;
+        font-weight: 600;
+        color: var(--muted);
+        transition: color 0.2s;
+      }
+      #msg.bad {
+        color: var(--red);
+      }
+      #msg.good {
+        color: var(--green);
+      }
+      .board-wrap {
+        position: relative;
+      }
+      svg#board {
+        width: 100%;
+        height: auto;
+        max-height: 68vh;
+        display: block;
+        touch-action: manipulation;
+        user-select: none;
+      }
+      .cell {
+        fill: transparent;
+        cursor: pointer;
+      }
+      .cell.here {
+        fill: var(--here);
+      }
+      .door {
+        stroke-linecap: butt;
+        transition: opacity 0.25s;
+      }
+      .door.locked {
+        opacity: 0.3;
+      }
+      .hit {
+        stroke: transparent;
+        cursor: pointer;
+      }
+      .hint {
+        animation: pulse 0.7s ease-in-out infinite alternate;
+      }
+      @keyframes pulse {
+        from {
+          stroke-width: 6;
+        }
+        to {
+          stroke-width: 14;
+        }
+      }
+      #token {
+        transition: transform 0.08s linear;
+      }
+      .shake {
+        animation: shake 0.3s;
+      }
+      @keyframes shake {
+        25% {
+          transform: translateX(-6px);
+        }
+        75% {
+          transform: translateX(6px);
+        }
+      }
+      .keys {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 10px;
+        text-align: center;
+      }
+      label.toggle {
+        font-size: 14px;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      /* ---------- win dialog ---------- */
+      dialog {
+        border: none;
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 18px;
+        padding: 24px 28px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+        max-width: 340px;
+      }
+      dialog::backdrop {
+        background: rgba(20, 20, 20, 0.35);
+      }
+      dialog h2 {
+        margin: 0 0 6px;
+      }
+      dialog .big-stars {
+        font-size: 40px;
+        color: var(--star);
+        letter-spacing: 6px;
+        margin: 6px 0;
+      }
+      dialog .row {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Color <span class="g">Ga</span><span class="r">tes</span></h1>
+        <a href="../" style="color: var(--muted)">← all games</a>
+      </header>
+      <p class="sub">
+        Walk through the maze from <b>IN</b> to <b>OUT</b>. Crossing a colored line is fine — just
+        never cross two lines of the same color in a row.
+      </p>
+
+      <section id="menu">
+        <div id="levelGroups"></div>
+      </section>
+
+      <section id="play" hidden>
+        <div class="card">
+          <div class="bar">
+            <div class="left">
+              <button id="backBtn" title="Level list">☰ Levels</button>
+              <span id="lvlTitle"></span>
+            </div>
+            <div class="right">
+              <button id="undoBtn" title="Undo last crossing (U)">↶ Undo</button>
+              <button id="restartBtn" title="Restart (R)">⟲ Restart</button>
+              <button id="hintBtn" title="Show next line to cross (H)">💡 Hint</button>
+              <button id="shuffleBtn" title="Generate a different layout">🎲 New layout</button>
+            </div>
+          </div>
+          <div class="rule" id="ruleBox"></div>
+          <div class="hud">
+            <span>Last crossed: <span id="lastChip" class="chip none">—</span></span>
+            <span>Lines crossed: <b id="doorCount">0</b></span>
+            <label class="toggle"><input type="checkbox" id="lockToggle" checked /> dim locked lines</label>
+            <label class="toggle"><input type="checkbox" id="cbToggle" /> color-blind marks</label>
+          </div>
+          <div id="msg"></div>
+          <div class="board-wrap"><svg id="board"></svg></div>
+          <div class="keys">
+            Click a line to walk to it and cross · click a spot in your area to walk there · arrows / WASD
+            to step · U undo · R restart · H hint
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="winDlg">
+      <h2>You're out! 🎉</h2>
+      <div class="big-stars" id="winStars"></div>
+      <div id="winText"></div>
+      <div class="row">
+        <button id="winRetry">Replay</button>
+        <button id="winMenu">Levels</button>
+        <button id="winNext">Next →</button>
+      </div>
+    </dialog>
+
+    <script>
+      // ======================= CORE-START =======================
+      const OPEN = -1;
+      const WALL = -2;
+      const COLORS = [
+        { name: "red", css: "var(--red)", mark: "circle" },
+        { name: "green", css: "var(--green)", mark: "triangle" },
+        { name: "blue", css: "var(--blue)", mark: "square" },
+      ];
+      const DIRS = {
+        up: [-1, 0],
+        down: [1, 0],
+        left: [0, -1],
+        right: [0, 1],
+      };
+
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Level shape:
+      //  w, h            grid size in cells
+      //  hz[r][c]        horizontal line on top of cell row r (r = 0..h), c = 0..w-1
+      //  v[r][c]         vertical line left of cell column c (c = 0..w), r = 0..h-1
+      //  values: OPEN, WALL or a color index
+      //  entrance        {kind, r, c} — a frame edge; start inside, its color counts as crossed
+      //  rule            "alt" | "norepeat" | "cycle"
+      function edgeKey(kind, r, c) {
+        return kind + ":" + r + ":" + c;
+      }
+      function edgeVal(L, kind, r, c) {
+        return kind === "h" ? L.hz[r][c] : L.v[r][c];
+      }
+      function inside(L, r, c) {
+        return r >= 0 && c >= 0 && r < L.h && c < L.w;
+      }
+      // edge on a given side of a cell
+      function edgeOf(r, c, dir) {
+        if (dir === "up") return { kind: "h", r, c };
+        if (dir === "down") return { kind: "h", r: r + 1, c };
+        if (dir === "left") return { kind: "v", r, c };
+        return { kind: "v", r, c: c + 1 };
+      }
+      // the two cells an edge separates (null when outside the frame)
+      function edgeCells(L, e) {
+        const a = e.kind === "h" ? [e.r - 1, e.c] : [e.r, e.c - 1];
+        const b = [e.r, e.c];
+        return [inside(L, ...a) ? a : null, inside(L, ...b) ? b : null];
+      }
+      function isFrame(L, e) {
+        return e.kind === "h" ? e.r === 0 || e.r === L.h : e.c === 0 || e.c === L.w;
+      }
+      function allEdges(L) {
+        const out = [];
+        for (let r = 0; r <= L.h; r++) for (let c = 0; c < L.w; c++) out.push({ kind: "h", r, c });
+        for (let r = 0; r < L.h; r++) for (let c = 0; c <= L.w; c++) out.push({ kind: "v", r, c });
+        return out;
+      }
+      function sameEdge(a, b) {
+        return a.kind === b.kind && a.r === b.r && a.c === b.c;
+      }
+
+      function computeRooms(L) {
+        const room = Array.from({ length: L.h }, () => Array(L.w).fill(-1));
+        let n = 0;
+        for (let r = 0; r < L.h; r++)
+          for (let c = 0; c < L.w; c++) {
+            if (room[r][c] >= 0) continue;
+            const stack = [[r, c]];
+            room[r][c] = n;
+            while (stack.length) {
+              const [y, x] = stack.pop();
+              for (const d in DIRS) {
+                const e = edgeOf(y, x, d);
+                if (edgeVal(L, e.kind, e.r, e.c) !== OPEN) continue;
+                const ny = y + DIRS[d][0],
+                  nx = x + DIRS[d][1];
+                if (inside(L, ny, nx) && room[ny][nx] < 0) {
+                  room[ny][nx] = n;
+                  stack.push([ny, nx]);
+                }
+              }
+            }
+            n++;
+          }
+        return { room, n };
+      }
+
+      const EXIT = -1;
+      // transitions[room] = [{to, color, edges:[edge]}]
+      function buildGraph(L) {
+        const { room, n } = computeRooms(L);
+        const maps = Array.from({ length: n }, () => new Map());
+        const add = (from, to, color, e) => {
+          const k = to + "|" + color;
+          if (!maps[from].has(k)) maps[from].set(k, { to, color, edges: [] });
+          maps[from].get(k).edges.push(e);
+        };
+        for (const e of allEdges(L)) {
+          const val = edgeVal(L, e.kind, e.r, e.c);
+          if (val < 0) continue;
+          const [a, b] = edgeCells(L, e);
+          if (a && b) {
+            add(room[a[0]][a[1]], room[b[0]][b[1]], val, e);
+            add(room[b[0]][b[1]], room[a[0]][a[1]], val, e);
+          } else if (!sameEdge(e, L.entrance)) {
+            const cell = a || b;
+            add(room[cell[0]][cell[1]], EXIT, val, e);
+          }
+        }
+        return { room, n, trans: maps.map((m) => [...m.values()]) };
+      }
+
+      function allowed(L, last, color) {
+        if (L.rule === "cycle") return color === (last + 1) % L.colors;
+        return color !== last;
+      }
+
+      // BFS over (room, lastColor). Returns {dist, steps:[transition...]} or dist Infinity.
+      function solve(L, G, startRoom, startLast, constrained = true) {
+        const K = constrained ? L.colors : 1;
+        const id = (room, last) => room * K + (constrained ? last : 0);
+        const prev = new Map();
+        const start = id(startRoom, startLast);
+        prev.set(start, null);
+        let queue = [[startRoom, startLast]];
+        while (queue.length) {
+          const next = [];
+          for (const [rm, last] of queue) {
+            for (const t of G.trans[rm]) {
+              if (constrained && !allowed(L, last, t.color)) continue;
+              if (t.to === EXIT) {
+                const steps = [t];
+                let cur = id(rm, last);
+                while (prev.get(cur)) {
+                  steps.unshift(prev.get(cur).t);
+                  cur = prev.get(cur).from;
+                }
+                return { dist: steps.length, steps };
+              }
+              const s = id(t.to, t.color);
+              if (prev.has(s)) continue;
+              prev.set(s, { from: id(rm, last), t });
+              next.push([t.to, t.color]);
+            }
+          }
+          queue = next;
+        }
+        return { dist: Infinity, steps: [] };
+      }
+
+      function entranceCell(L) {
+        const [a, b] = edgeCells(L, L.entrance);
+        return a || b;
+      }
+
+      function analyze(L) {
+        const G = buildGraph(L);
+        const [er, ec] = entranceCell(L);
+        const startRoom = G.room[er][ec];
+        const startLast = edgeVal(L, L.entrance.kind, L.entrance.r, L.entrance.c);
+        const C = solve(L, G, startRoom, startLast, true);
+        const U = solve(L, G, startRoom, startLast, false);
+        return { G, C: C.dist, U: U.dist, steps: C.steps };
+      }
+
+      // ---------- the original puzzle, mapped onto a 7×3 grid ----------
+      function classicLevel() {
+        const W = WALL,
+          o = OPEN,
+          R = 0,
+          Gn = 1;
+        return {
+          name: "The Original",
+          w: 7,
+          h: 3,
+          colors: 2,
+          rule: "alt",
+          // horizontal lines: frame top, y≈457, y≈622, frame bottom
+          hz: [
+            [W, W, W, W, W, W, W],
+            [R, R, Gn, W, o, o, o],
+            [o, o, R, Gn, W, Gn, Gn],
+            [Gn, W, R, R, W, W, W],
+          ],
+          // vertical lines per row, columns 0..7
+          // (the dangling red stub in the top-right corner is the key to the puzzle)
+          v: [
+            [W, o, Gn, o, o, o, R, W],
+            [W, Gn, R, o, Gn, o, o, W],
+            [W, R, o, o, o, R, o, W],
+          ],
+          entrance: { kind: "h", r: 3, c: 0 },
+        };
+      }
+
+      // ---------- procedural levels ----------
+      function buildRandom(cfg, rnd) {
+        const { w, h } = cfg;
+        const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+        // 1. grow rooms from random seeds
+        const room = Array.from({ length: h }, () => Array(w).fill(-1));
+        const cells = [];
+        for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cells.push([r, c]);
+        for (let i = cells.length - 1; i > 0; i--) {
+          const j = Math.floor(rnd() * (i + 1));
+          [cells[i], cells[j]] = [cells[j], cells[i]];
+        }
+        const k = Math.min(cfg.rooms, cells.length);
+        const owned = [];
+        for (let i = 0; i < k; i++) {
+          const [r, c] = cells[i];
+          room[r][c] = i;
+          owned.push([r, c]);
+        }
+        let left = w * h - k;
+        let guard = 0;
+        while (left > 0 && guard++ < 100000) {
+          const [r, c] = pick(owned);
+          const d = pick(Object.values(DIRS));
+          const nr = r + d[0],
+            nc = c + d[1];
+          if (nr < 0 || nc < 0 || nr >= h || nc >= w || room[nr][nc] >= 0) continue;
+          room[nr][nc] = room[r][c];
+          owned.push([nr, nc]);
+          left--;
+        }
+        if (left > 0) return null;
+
+        const L = {
+          w,
+          h,
+          colors: cfg.colors,
+          rule: cfg.rule,
+          hz: Array.from({ length: h + 1 }, () => Array(w).fill(WALL)),
+          v: Array.from({ length: h }, () => Array(w + 1).fill(WALL)),
+        };
+        const set = (e, val) => {
+          if (e.kind === "h") L.hz[e.r][e.c] = val;
+          else L.v[e.r][e.c] = val;
+        };
+        const randColor = () => Math.floor(rnd() * cfg.colors);
+
+        // 2. boundaries between room pairs
+        const pairs = new Map();
+        for (const e of allEdges(L)) {
+          const [a, b] = edgeCells(L, e);
+          if (!a || !b) continue;
+          const ra = room[a[0]][a[1]],
+            rb = room[b[0]][b[1]];
+          if (ra === rb) {
+            set(e, OPEN);
+            continue;
+          }
+          const key = Math.min(ra, rb) + "-" + Math.max(ra, rb);
+          if (!pairs.has(key)) pairs.set(key, []);
+          pairs.get(key).push(e);
+        }
+        for (const edges of pairs.values()) {
+          const roll = rnd();
+          const c1 = randColor();
+          if (roll < 0.55) {
+            edges.forEach((e) => set(e, c1)); // whole boundary is one color
+          } else if (roll < 0.72) {
+            edges.forEach((e) => set(e, WALL)); // solid wall
+          } else if (roll < 0.9 || edges.length < 2) {
+            // part line, part wall (at least one line edge)
+            const keep = Math.floor(rnd() * edges.length);
+            edges.forEach((e, i) => set(e, i === keep || rnd() < 0.35 ? c1 : WALL));
+          } else {
+            // two different colors along one boundary — a real choice
+            let c2 = randColor();
+            if (c2 === c1) c2 = (c1 + 1) % cfg.colors;
+            const cut = 1 + Math.floor(rnd() * (edges.length - 1));
+            edges.forEach((e, i) => set(e, i < cut ? c1 : c2));
+          }
+        }
+
+        // 3. optional "stub" lines inside a room — crossing them changes your last color
+        if (cfg.stubs) {
+          for (let i = 0; i < cfg.stubs; i++) {
+            const interior = allEdges(L).filter((e) => {
+              if (isFrame(L, e) || edgeVal(L, e.kind, e.r, e.c) !== OPEN) return false;
+              return true;
+            });
+            if (!interior.length) break;
+            const e = pick(interior);
+            const before = computeRooms(L).n;
+            set(e, randColor());
+            if (computeRooms(L).n !== before) set(e, OPEN);
+          }
+        }
+
+        // 4. entrance and exit on the frame, reasonably far apart
+        const frame = allEdges(L).filter((e) => isFrame(L, e));
+        const mid = (e) => (e.kind === "h" ? [e.r, e.c + 0.5] : [e.r + 0.5, e.c]);
+        const ent = pick(frame.filter((e) => e.kind === "h" && e.r === h)) || pick(frame);
+        const far = frame.filter((e) => {
+          const [y1, x1] = mid(e),
+            [y2, x2] = mid(ent);
+          return Math.abs(y1 - y2) + Math.abs(x1 - x2) >= (w + h) / 2;
+        });
+        if (!far.length) return null;
+        const ex = pick(far);
+        set(ent, randColor());
+        set(ex, randColor());
+        L.entrance = ent;
+        return L;
+      }
+
+      function generateLevel(cfg, seed) {
+        const rnd = mulberry32(seed * 7919 + cfg.w * 131 + cfg.h);
+        let best = null,
+          bestScore = -Infinity;
+        for (let i = 0; i < 600; i++) {
+          const L = buildRandom(cfg, rnd);
+          if (!L) continue;
+          const a = analyze(L);
+          if (!isFinite(a.C)) continue;
+          const detour = isFinite(a.U) ? a.C - a.U : 0;
+          const score = Math.min(a.C, cfg.min + 3) + 2 * Math.min(detour, cfg.gap + 2);
+          if (score > bestScore) {
+            best = L;
+            bestScore = score;
+          }
+          if (a.C >= cfg.min && detour >= cfg.gap) return L;
+        }
+        return best;
+      }
+      // ======================= CORE-END =======================
+
+      const LEVELS = [
+        { group: "Two colors", name: "Practice run", w: 5, h: 5, rooms: 7, colors: 2, rule: "alt", min: 5, gap: 2 },
+        { group: "Two colors", name: "The Original", classic: true },
+        { group: "Two colors", name: "Warm-up", w: 5, h: 4, rooms: 6, colors: 2, rule: "alt", min: 4, gap: 2 },
+        { group: "Two colors", name: "Zig-zag", w: 6, h: 5, rooms: 9, colors: 2, rule: "alt", min: 6, gap: 2 },
+        { group: "Two colors", name: "Loop back", w: 7, h: 5, rooms: 11, colors: 2, rule: "alt", min: 7, gap: 3 },
+        { group: "Two colors", name: "Flip switch", w: 7, h: 6, rooms: 11, colors: 2, rule: "alt", min: 7, gap: 3, stubs: 3 },
+        { group: "Two colors", name: "Labyrinth", w: 9, h: 6, rooms: 16, colors: 2, rule: "alt", min: 10, gap: 4, stubs: 2 },
+        { group: "Three colors", name: "Tricolor", w: 7, h: 5, rooms: 10, colors: 3, rule: "norepeat", min: 6, gap: 2 },
+        { group: "Three colors", name: "Prism", w: 8, h: 6, rooms: 14, colors: 3, rule: "norepeat", min: 8, gap: 2 },
+        { group: "Three colors", name: "Stained glass", w: 9, h: 7, rooms: 19, colors: 3, rule: "norepeat", min: 9, gap: 3, stubs: 2 },
+        { group: "Color wheel", name: "Turn the wheel", w: 6, h: 5, rooms: 9, colors: 3, rule: "cycle", min: 5, gap: 2 },
+        { group: "Color wheel", name: "Clockwork", w: 8, h: 6, rooms: 13, colors: 3, rule: "cycle", min: 7, gap: 3, stubs: 2 },
+        { group: "Color wheel", name: "Grand rotation", w: 10, h: 7, rooms: 20, colors: 3, rule: "cycle", min: 10, gap: 4, stubs: 3 },
+      ];
+
+      const RULE_TEXT = {
+        alt: "Never cross <b>two lines of the same color</b> in a row — red and green must alternate.",
+        norepeat: "Three colors now. Never cross <b>two lines of the same color</b> in a row.",
+        cycle: `Follow the wheel: <b style="color:var(--red)">red</b> → <b style="color:var(--green)">green</b> → <b style="color:var(--blue)">blue</b> → <b style="color:var(--red)">red</b> … Every line must be the next color after the last one.`,
+      };
+
+      // ---------------- persistence ----------------
+      const STORE = "colorGates.v1";
+      const save = JSON.parse(localStorage.getItem(STORE) || "{}");
+      save.stars ||= {};
+      save.seeds ||= {};
+      // progress is keyed by level index, so remap it when the level order changes
+      // v1: no "Practice run"; v2: it was at index 2; v3: it is first
+      if (save.v !== 3) {
+        const move = save.v === 2 ? (k) => (k === 2 ? 0 : k < 2 ? k + 1 : k) : (k) => k + 1;
+        const remap = (o) => Object.fromEntries(Object.entries(o).map(([k, x]) => [move(+k), x]));
+        save.stars = remap(save.stars);
+        save.seeds = remap(save.seeds);
+        save.v = 3;
+        localStorage.setItem(STORE, JSON.stringify(save));
+      }
+      const persist = () => localStorage.setItem(STORE, JSON.stringify(save));
+
+      // ---------------- menu ----------------
+      const $ = (id) => document.getElementById(id);
+      function renderMenu() {
+        const wrap = $("levelGroups");
+        wrap.innerHTML = "";
+        let group = null,
+          grid = null;
+        LEVELS.forEach((lv, i) => {
+          if (lv.group !== group) {
+            group = lv.group;
+            const t = document.createElement("div");
+            t.className = "group-title";
+            t.textContent = group;
+            wrap.appendChild(t);
+            grid = document.createElement("div");
+            grid.id = "levels";
+            wrap.appendChild(grid);
+          }
+          const b = document.createElement("button");
+          b.className = "lvl";
+          const unlocked = i === 0 || save.stars[i - 1] || save.stars[i];
+          b.disabled = !unlocked;
+          const s = save.stars[i] || 0;
+          const dots = COLORS.slice(0, lv.classic ? 2 : lv.colors)
+            .map((c) => `<span class="dot" style="background:${c.css}"></span>`)
+            .join("");
+          b.innerHTML = `<span class="num">Level ${i + 1}${unlocked ? "" : " 🔒"}</span>
+            <span class="name">${lv.name}</span>
+            <span class="dots">${dots}</span>
+            <span class="stars">${"★".repeat(s)}${"☆".repeat(3 - s)}</span>`;
+          b.onclick = () => startLevel(i);
+          grid.appendChild(b);
+        });
+      }
+
+      // ---------------- game state ----------------
+      let cur = null; // {index, L, G, info}
+      let st = null; // {cell, last, doors, history, legs, won}
+      let busy = false;
+      let hintEdges = [];
+
+      function startLevel(i, reshuffle = false) {
+        const lv = LEVELS[i];
+        if (reshuffle) save.seeds[i] = (save.seeds[i] || 0) + 1;
+        persist();
+        const L = lv.classic ? classicLevel() : generateLevel(lv, save.seeds[i] || 0);
+        L.name = lv.name;
+        const info = analyze(L);
+        cur = { index: i, L, info };
+        $("menu").hidden = true;
+        $("play").hidden = false;
+        $("lvlTitle").textContent = `Level ${i + 1} · ${lv.name}`;
+        $("ruleBox").innerHTML = RULE_TEXT[L.rule];
+        $("shuffleBtn").hidden = !!lv.classic;
+        restart();
+      }
+
+      function restart() {
+        const L = cur.L;
+        const [r, c] = entranceCell(L);
+        const last = edgeVal(L, L.entrance.kind, L.entrance.r, L.entrance.c);
+        const out = outsidePoint(L, L.entrance);
+        st = {
+          cell: [r, c],
+          last,
+          doors: 0,
+          history: [],
+          legs: [{ color: last, pts: [out, edgeMid(L.entrance), cellCenter(r, c)] }],
+          won: false,
+        };
+        hintEdges = [];
+        say(`You entered through a ${COLORS[last].name} line.`);
+        draw();
+      }
+
+      function say(text, cls = "") {
+        const m = $("msg");
+        m.textContent = text;
+        m.className = cls;
+      }
+
+      // ---------------- geometry ----------------
+      const S = 64; // cell size
+      const PAD = 56;
+      const cellCenter = (r, c) => [PAD + (c + 0.5) * S, PAD + (r + 0.5) * S];
+      const vtx = (r, c) => [PAD + c * S, PAD + r * S];
+      function edgeEnds(e) {
+        return e.kind === "h" ? [vtx(e.r, e.c), vtx(e.r, e.c + 1)] : [vtx(e.r, e.c), vtx(e.r + 1, e.c)];
+      }
+      function edgeMid(e) {
+        const [a, b] = edgeEnds(e);
+        return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      }
+      function outsidePoint(L, e) {
+        const [x, y] = edgeMid(e);
+        const off = S * 0.55;
+        if (e.kind === "h") return [x, e.r === 0 ? y - off : y + off];
+        return [e.c === 0 ? x - off : x + off, y];
+      }
+
+      // ---------------- drawing ----------------
+      const NS = "http://www.w3.org/2000/svg";
+      function el(tag, attrs, parent) {
+        const n = document.createElementNS(NS, tag);
+        for (const k in attrs) n.setAttribute(k, attrs[k]);
+        if (parent) parent.appendChild(n);
+        return n;
+      }
+
+      function draw() {
+        const L = cur.L,
+          G = cur.info.G;
+        const svg = $("board");
+        svg.innerHTML = "";
+        const W = L.w * S + PAD * 2,
+          H = L.h * S + PAD * 2;
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+        const curRoom = G.room[st.cell[0]][st.cell[1]];
+        const dim = $("lockToggle").checked;
+        const cb = $("cbToggle").checked;
+
+        // cells (click to walk)
+        const gCells = el("g", {}, svg);
+        for (let r = 0; r < L.h; r++)
+          for (let c = 0; c < L.w; c++) {
+            const [x, y] = vtx(r, c);
+            const rect = el(
+              "rect",
+              {
+                x,
+                y,
+                width: S,
+                height: S,
+                class: "cell" + (G.room[r][c] === curRoom && !st.won ? " here" : ""),
+              },
+              gCells,
+            );
+            rect.addEventListener("click", () => walkTo([r, c]));
+          }
+
+        // trail
+        const gTrail = el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        for (const leg of st.legs) {
+          if (leg.pts.length < 2) continue;
+          el(
+            "polyline",
+            {
+              points: leg.pts.map((p) => p.join(",")).join(" "),
+              stroke: COLORS[leg.color].css,
+              "stroke-width": 5,
+              opacity: 0.28,
+              "stroke-dasharray": "2 9",
+            },
+            gTrail,
+          );
+        }
+
+        // colored lines
+        const gDoors = el("g", {}, svg);
+        const gHits = el("g", {}, svg);
+        const edges = allEdges(L);
+        for (const e of edges) {
+          const val = edgeVal(L, e.kind, e.r, e.c);
+          if (val < 0) continue;
+          const [a, b] = edgeEnds(e);
+          const locked = dim && !st.won && !allowed(L, st.last, val);
+          const isHint = hintEdges.some((h) => sameEdge(h, e));
+          el(
+            "line",
+            {
+              x1: a[0],
+              y1: a[1],
+              x2: b[0],
+              y2: b[1],
+              stroke: COLORS[val].css,
+              "stroke-width": 6,
+              class: "door" + (locked ? " locked" : "") + (isHint ? " hint" : ""),
+            },
+            gDoors,
+          );
+          if (cb) drawMark(gDoors, edgeMid(e), val, e.kind, locked);
+          const hit = el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], "stroke-width": 24, class: "hit" }, gHits);
+          hit.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            crossEdge(e);
+          });
+        }
+
+        // walls
+        const gWalls = el("g", { stroke: "var(--ink)", "stroke-width": 10, "stroke-linecap": "square" }, svg);
+        for (const e of edges) {
+          if (edgeVal(L, e.kind, e.r, e.c) !== WALL) continue;
+          const [a, b] = edgeEnds(e);
+          el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, gWalls);
+        }
+
+        // junction blocks — black squares where a colored line ends or changes
+        for (let r = 1; r < L.h; r++)
+          for (let c = 1; c < L.w; c++) {
+            const inc = [
+              ["h", L.hz[r][c - 1]],
+              ["h", L.hz[r][c]],
+              ["v", L.v[r - 1][c]],
+              ["v", L.v[r][c]],
+            ].filter(([, val]) => val !== OPEN);
+            if (!inc.some(([, val]) => val >= 0)) continue;
+            const straight = inc.length === 2 && inc[0][0] === inc[1][0] && inc[0][1] === inc[1][1];
+            if (straight) continue;
+            const [x, y] = vtx(r, c);
+            el("rect", { x: x - 9, y: y - 9, width: 18, height: 18, fill: "var(--ink)" }, svg);
+          }
+
+        // entrance / exit arrows
+        // one arrow per run of adjacent exit edges
+        drawArrow(svg, [L.entrance], true);
+        const exits = edges.filter(
+          (e) => isFrame(L, e) && edgeVal(L, e.kind, e.r, e.c) >= 0 && !sameEdge(e, L.entrance),
+        );
+        const runs = [];
+        for (const e of exits) {
+          const run = runs.find((rn) =>
+            rn.some(
+              (o) =>
+                o.kind === e.kind &&
+                (e.kind === "h" ? o.r === e.r && Math.abs(o.c - e.c) === 1 : o.c === e.c && Math.abs(o.r - e.r) === 1),
+            ),
+          );
+          if (run) run.push(e);
+          else runs.push([e]);
+        }
+        runs.forEach((rn) => drawArrow(svg, rn, false));
+
+        // token
+        const pos = st.won ? st.legs.at(-1).pts.at(-1) : cellCenter(...st.cell);
+        const tok = el("g", { id: "token", transform: `translate(${pos[0]},${pos[1]})` }, svg);
+        el("circle", { r: 15, fill: "var(--card)", stroke: "var(--ink)", "stroke-width": 4 }, tok);
+        el("circle", { r: 7, fill: COLORS[st.last].css }, tok);
+
+        // HUD
+        const chip = $("lastChip");
+        chip.className = "chip";
+        chip.style.background = COLORS[st.last].css;
+        chip.textContent = COLORS[st.last].name;
+        $("doorCount").textContent = st.doors;
+        $("undoBtn").disabled = !st.history.length || busy;
+      }
+
+      function drawMark(g, [x, y], color, kind, locked) {
+        const m = COLORS[color].mark;
+        const attrs = { fill: "var(--card)", stroke: COLORS[color].css, "stroke-width": 2.5, opacity: locked ? 0.35 : 1 };
+        if (m === "circle") el("circle", { cx: x, cy: y, r: 6, ...attrs }, g);
+        else if (m === "square") el("rect", { x: x - 5.5, y: y - 5.5, width: 11, height: 11, ...attrs }, g);
+        else el("polygon", { points: `${x},${y - 7} ${x + 7},${y + 5} ${x - 7},${y + 5}`, ...attrs }, g);
+      }
+
+      function drawArrow(svg, run, isIn) {
+        const e = run[0];
+        const mids = run.map(edgeMid);
+        const mx = mids.reduce((s, p) => s + p[0], 0) / mids.length;
+        const my = mids.reduce((s, p) => s + p[1], 0) / mids.length;
+        let dx = 0,
+          dy = 0;
+        if (e.kind === "h") dy = e.r === 0 ? -1 : 1;
+        else dx = e.c === 0 ? -1 : 1;
+        // arrow sits outside the frame; points inward for IN, outward for OUT
+        const near = 16,
+          far = 40;
+        const p1 = [mx + dx * far, my + dy * far],
+          p2 = [mx + dx * near, my + dy * near];
+        const [from, to] = isIn ? [p1, p2] : [p2, p1];
+        const g = el("g", {}, svg);
+        el("line", { x1: from[0], y1: from[1], x2: to[0], y2: to[1], stroke: "var(--ink)", "stroke-width": 3 }, g);
+        const ux = to[0] - from[0],
+          uy = to[1] - from[1];
+        const len = Math.hypot(ux, uy),
+          nx = ux / len,
+          ny = uy / len;
+        const tip = to,
+          b1 = [tip[0] - nx * 9 - ny * 6, tip[1] - ny * 9 + nx * 6],
+          b2 = [tip[0] - nx * 9 + ny * 6, tip[1] - ny * 9 - nx * 6];
+        el("polygon", { points: [tip, b1, b2].map((p) => p.join(",")).join(" "), fill: "var(--ink)" }, g);
+        const t = el(
+          "text",
+          {
+            x: e.kind === "h" ? mx + 14 : mx + dx * 28,
+            y: e.kind === "h" ? my + dy * 30 + 5 : my - 14,
+            "font-size": 14,
+            "font-weight": 700,
+            "text-anchor": e.kind === "h" ? "start" : "middle",
+            fill: "var(--ink)",
+          },
+          g,
+        );
+        t.textContent = isIn ? "IN" : "OUT";
+      }
+
+      // ---------------- movement ----------------
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      function moveToken(p) {
+        const tok = $("token");
+        if (tok) tok.setAttribute("transform", `translate(${p[0]},${p[1]})`);
+      }
+
+      // BFS inside the current room
+      function roomPath(from, to) {
+        const L = cur.L;
+        const key = ([r, c]) => r * L.w + c;
+        const prev = new Map([[key(from), null]]);
+        const q = [from];
+        while (q.length) {
+          const p = q.shift();
+          if (p[0] === to[0] && p[1] === to[1]) {
+            const path = [];
+            let k = key(p),
+              cell = p;
+            while (cell) {
+              path.unshift(cell);
+              cell = prev.get(key(cell));
+            }
+            return path;
+          }
+          for (const d in DIRS) {
+            const e = edgeOf(p[0], p[1], d);
+            if (edgeVal(L, e.kind, e.r, e.c) !== OPEN) continue;
+            const n = [p[0] + DIRS[d][0], p[1] + DIRS[d][1]];
+            if (!prev.has(key(n))) {
+              prev.set(key(n), p);
+              q.push(n);
+            }
+          }
+        }
+        return null;
+      }
+
+      async function walkPath(path) {
+        for (const cell of path.slice(1)) {
+          st.cell = cell;
+          st.legs.at(-1).pts.push(cellCenter(...cell));
+          moveToken(cellCenter(...cell));
+          await sleep(60);
+        }
+      }
+
+      async function walkTo(target) {
+        if (busy || st.won) return;
+        const path = roomPath(st.cell, target);
+        if (!path) {
+          say("You can't get there without crossing a line — click a line to cross it.", "bad");
+          return;
+        }
+        busy = true;
+        await walkPath(path);
+        busy = false;
+        draw();
+      }
+
+      function flashBad(text) {
+        say(text, "bad");
+        const b = $("board");
+        b.classList.remove("shake");
+        void b.getBoundingClientRect();
+        b.classList.add("shake");
+      }
+
+      function blockedReason(color) {
+        const L = cur.L;
+        if (L.rule === "cycle") {
+          const need = COLORS[(st.last + 1) % L.colors].name;
+          return `Last was ${COLORS[st.last].name}, so the next line must be ${need}.`;
+        }
+        return `You just crossed ${COLORS[color].name} — you can't cross ${COLORS[color].name} twice in a row.`;
+      }
+
+      // walk to an edge (if needed) and cross it
+      async function crossEdge(e) {
+        if (busy || st.won) return;
+        const L = cur.L,
+          G = cur.info.G;
+        const val = edgeVal(L, e.kind, e.r, e.c);
+        if (sameEdge(e, L.entrance)) {
+          flashBad("That's the way you came in. Find the OUT.");
+          return;
+        }
+        const curRoom = G.room[st.cell[0]][st.cell[1]];
+        const sides = edgeCells(L, e);
+        const mine = sides.filter((s) => s && G.room[s[0]][s[1]] === curRoom);
+        if (!mine.length) {
+          flashBad("That line doesn't border the area you're in.");
+          return;
+        }
+        if (!allowed(L, st.last, val)) {
+          flashBad(blockedReason(val));
+          return;
+        }
+        // pick the nearest side in my room
+        let bestPath = null,
+          side = null;
+        for (const s of mine) {
+          const p = roomPath(st.cell, s);
+          if (p && (!bestPath || p.length < bestPath.length)) {
+            bestPath = p;
+            side = s;
+          }
+        }
+        const other = sides[0] && sameCell(sides[0], side) ? sides[1] : sides[0];
+        busy = true;
+        await walkPath(bestPath);
+        await doCross(e, val, other);
+        busy = false;
+        draw();
+      }
+      const sameCell = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+      async function doCross(e, val, dest) {
+        st.history.push({
+          cell: st.cell,
+          last: st.last,
+          doors: st.doors,
+          legs: st.legs.map((l) => ({ color: l.color, pts: l.pts.slice() })),
+        });
+        hintEdges = [];
+        const mid = edgeMid(e);
+        st.legs.at(-1).pts.push(mid);
+        moveToken(mid);
+        await sleep(70);
+        st.last = val;
+        st.doors++;
+        if (!dest) {
+          const out = outsidePoint(cur.L, e);
+          st.legs.push({ color: val, pts: [mid, out] });
+          moveToken(out);
+          st.won = true;
+          await sleep(120);
+          busy = false;
+          draw();
+          win();
+          return;
+        }
+        st.legs.push({ color: val, pts: [mid, cellCenter(...dest)] });
+        st.cell = dest;
+        moveToken(cellCenter(...dest));
+        await sleep(70);
+        checkStuck();
+      }
+
+      function checkStuck() {
+        const L = cur.L,
+          G = cur.info.G;
+        const rm = G.room[st.cell[0]][st.cell[1]];
+        const res = solve(L, G, rm, st.last, true);
+        if (isFinite(res.dist)) {
+          say(`Crossed ${COLORS[st.last].name}. ${nextHintText()}`);
+        } else {
+          const anyMove = G.trans[rm].some((t) => allowed(L, st.last, t.color));
+          say(
+            anyMove
+              ? "Careful — there's no way out from here any more. Undo to try another route."
+              : "Stuck! Every line around you is locked. Undo (U) and try another route.",
+            "bad",
+          );
+        }
+      }
+      function nextHintText() {
+        const L = cur.L;
+        if (L.rule === "cycle") return `Next must be ${COLORS[(st.last + 1) % L.colors].name}.`;
+        return `Next can't be ${COLORS[st.last].name}.`;
+      }
+
+      async function step(dir) {
+        if (busy || st.won) return;
+        const L = cur.L;
+        const [r, c] = st.cell;
+        const e = edgeOf(r, c, dir);
+        const val = edgeVal(L, e.kind, e.r, e.c);
+        const n = [r + DIRS[dir][0], c + DIRS[dir][1]];
+        if (val === WALL) {
+          flashBad("Wall.");
+          return;
+        }
+        if (val === OPEN) {
+          busy = true;
+          await walkPath([st.cell, n]);
+          busy = false;
+          draw();
+          return;
+        }
+        await crossEdge(e);
+      }
+
+      function undo() {
+        if (busy || !st.history.length) return;
+        const h = st.history.pop();
+        Object.assign(st, h, { won: false });
+        hintEdges = [];
+        say(`Undone. Last crossed: ${COLORS[st.last].name}.`);
+        draw();
+      }
+
+      function hint() {
+        if (busy || st.won) return;
+        const L = cur.L,
+          G = cur.info.G;
+        const rm = G.room[st.cell[0]][st.cell[1]];
+        const res = solve(L, G, rm, st.last, true);
+        if (!isFinite(res.dist)) {
+          flashBad("No way out from here — undo first.");
+          return;
+        }
+        hintEdges = res.steps[0].edges;
+        say(`Hint: cross a pulsing ${COLORS[res.steps[0].color].name} line. ${res.dist} line(s) to go.`, "good");
+        draw();
+      }
+
+      function win() {
+        const opt = cur.info.C;
+        const stars = st.doors <= opt ? 3 : st.doors <= opt + 2 ? 2 : 1;
+        const i = cur.index;
+        save.stars[i] = Math.max(save.stars[i] || 0, stars);
+        persist();
+        say("You made it out!", "good");
+        $("winStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+        $("winText").innerHTML =
+          `You crossed <b>${st.doors}</b> lines. Shortest possible: <b>${opt}</b>.` +
+          (stars < 3 ? "<br>Can you find a shorter route?" : "");
+        $("winNext").hidden = i >= LEVELS.length - 1;
+        $("winDlg").showModal();
+      }
+
+      // ---------------- wiring ----------------
+      $("backBtn").onclick = () => {
+        $("play").hidden = true;
+        $("menu").hidden = false;
+        renderMenu();
+      };
+      $("undoBtn").onclick = undo;
+      $("restartBtn").onclick = () => !busy && restart();
+      $("hintBtn").onclick = hint;
+      $("shuffleBtn").onclick = () => !busy && startLevel(cur.index, true);
+      $("lockToggle").onchange = draw;
+      $("cbToggle").onchange = draw;
+      $("winRetry").onclick = () => {
+        $("winDlg").close();
+        restart();
+      };
+      $("winMenu").onclick = () => {
+        $("winDlg").close();
+        $("backBtn").onclick();
+      };
+      $("winNext").onclick = () => {
+        $("winDlg").close();
+        startLevel(cur.index + 1);
+      };
+      document.addEventListener("keydown", (ev) => {
+        if ($("play").hidden || $("winDlg").open) return;
+        const k = ev.key.toLowerCase();
+        const map = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" };
+        if (map[k]) {
+          ev.preventDefault();
+          step(map[k]);
+        } else if (k === "u" || (k === "z" && (ev.metaKey || ev.ctrlKey))) undo();
+        else if (k === "r") restart();
+        else if (k === "h") hint();
+      });
+
+      renderMenu();
+    </script>
+  </body>
+</html>
